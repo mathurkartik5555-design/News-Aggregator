@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="News - Curated Real-Time Economic, Financial, and Logistics Insights">
+  <title>News</title>
+  <!-- Google Fonts: Outfit (Headings) and Inter (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <h1 class="logo">News</h1>
+        <span class="pulse-indicator" id="live-indicator"></span>
+      </div>
+      
+      <div class="header-meta">
+        <button class="btn-theme" id="btn-theme-toggle" aria-label="Toggle dark mode">
+          <svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <svg class="sun-icon hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
+          </svg>
+        </button>
+        <button class="btn-mode" id="btn-view-mode" aria-label="Toggle Inshorts Mode">Inshorts Mode</button>
+        <span class="last-updated" id="last-updated-text">Updating...</span>
+        <button class="btn-refresh" id="btn-refresh" aria-label="Refresh feed">
+          <svg class="refresh-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.228 8H18" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Real-Time Markets Ticker -->
+  <div id="ticker-container" class="ticker-wrapper"></div>
+
+  <!-- Filter & Sort Bar -->
+  <section class="filter-bar">
+    <div class="filter-container">
+      <div class="filter-section search-section">
+        <input type="text" id="search-input" placeholder="Search news..." class="search-input" aria-label="Search news">
+      </div>
+      <div class="filter-section">
+        <span class="filter-label">Sort by:</span>
+        <div class="pill-group" id="sort-pills">
+          <button class="pill active" data-sort="priority-desc">Priority (High-Low)</button>
+          <button class="pill" data-sort="priority-asc">Priority (Low-High)</button>
+          <button class="pill" data-sort="date-desc">New to Old</button>
+          <button class="pill" data-sort="date-asc">Old to New</button>
+        </div>
+      </div>
+      <div class="filter-section">
+        <span class="filter-label">Filter:</span>
+        <div class="pill-group" id="filter-pills">
+          <button class="pill-toggle" data-filter="high-priority">High Priority Only</button>
+          <button class="pill-toggle" data-filter="earnings">Earnings Only</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mobile Tab Navigation -->
+  <nav class="mobile-tabs" id="mobile-tabs">
+    <button class="tab-button active" data-tab="india">India</button>
+    <button class="tab-button" data-tab="world">World</button>
+    <button class="tab-button" data-tab="logistics">Logistics</button>
+  </nav>
+
+  <main class="feed-grid">
+    <!-- India Feed -->
+    <section class="feed-column" id="col-india">
+      <h2 class="column-title">India</h2>
+      <div class="cards-container" id="container-india">
+        <!-- Skeleton Loaders -->
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+    </section>
+
+    <!-- World Feed -->
+    <section class="feed-column" id="col-world">
+      <h2 class="column-title">World</h2>
+      <div class="cards-container" id="container-world">
+        <!-- Skeleton Loaders -->
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+    </section>
+
+    <!-- Logistics Feed -->
+    <section class="feed-column" id="col-logistics">
+      <div class="column-header-with-tag">
+        <h2 class="column-title">Logistics & Transport</h2>
+        <span class="skew-badge">Global & India Skewed</span>
+      </div>
+      <div class="cards-container" id="container-logistics">
+        <!-- Skeleton Loaders -->
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Inshorts Mode Container (Optional Layout) -->
+  <section id="inshorts-container" class="inshorts-container">
+    <div class="inshorts-card-wrapper">
+      <button class="inshorts-nav btn-prev" id="inshorts-prev" aria-label="Previous News">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+        </svg>
+      </button>
+      
+      <div id="inshorts-card-slot" class="inshorts-card-slot">
+        <!-- Single dynamic Inshorts card rendered here -->
+      </div>
+      
+      <button class="inshorts-nav btn-next" id="inshorts-next" aria-label="Next News">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+    </div>
+    <div class="inshorts-side-panel">
+      <button class="btn-side-toggle" id="btn-toggle-mobile-frame" aria-label="Toggle Mobile Frame View">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        </svg>
+        <span>Mobile Mode</span>
+      </button>
+    </div>
+    
+    <div class="inshorts-footer">
+      <span id="inshorts-counter">1 of 100</span>
+      <span class="inshorts-tip">Tip: Press Up/Down arrows to navigate news</span>
+      <button class="btn-exit-inshorts" id="btn-exit-inshorts">Exit Inshorts Mode</button>
+    </div>
+  </section>
+
+  <footer class="app-footer">
+    <p>© 2026 News. Verified credible sources only. News strictly within last 24 hours.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

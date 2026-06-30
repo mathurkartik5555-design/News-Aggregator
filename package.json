@@ -1,0 +1,17 @@
+{
+  "name": "news-aggregator",
+  "version": "1.0.0",
+  "description": "Premium minimalist news aggregator with backend curation",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build": "powershell -Command \"Remove-Item -Path dist -Recurse -ErrorAction SilentlyContinue; Copy-Item -Path public -Destination dist -Recurse -Force\""
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "rss-parser": "^3.13.0",
+    "yahoo-finance2": "^3.15.3"
+  }
+}
