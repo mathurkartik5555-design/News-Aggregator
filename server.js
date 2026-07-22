@@ -445,6 +445,7 @@ refreshAllFeeds();
 // Refresh feeds every 15 minutes automatically
 setInterval(refreshAllFeeds, 15 * 60 * 1000);
 
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
+const HOST = process.env.HOST || '0.0.0.0';
+app.listen(PORT, HOST, () => {
+  console.log(`Server is running on http://${HOST}:${PORT}`);
 });
