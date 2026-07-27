@@ -420,17 +420,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ${sectorHtml}
       </div>
 
-      <!-- Executive Bullet Summary Collapsible -->
-      <button class="btn-exec-summary" data-id="${article.id}">
-        <span>💡 Read 3-Bullet Executive Summary</span>
-      </button>
-
-      <div class="exec-summary-box hidden" id="exec-box-${article.id}">
-        <ul>
-          ${(article.bullets || [article.summary]).map(b => `<li>${boldFinancialTerms(escapeHtml(b))}</li>`).join('')}
-        </ul>
-      </div>
-
       <div class="card-footer">
         <a href="${article.link}" target="_blank" rel="noopener" class="card-link" data-link="${article.link}">
           <span>Read Full Story</span>
@@ -444,14 +433,6 @@ document.addEventListener('DOMContentLoaded', () => {
         </button>
       </div>
     `;
-
-    // Executive summary toggle
-    const btnExec = card.querySelector('.btn-exec-summary');
-    const execBox = card.querySelector(`#exec-box-${article.id}`);
-    btnExec.addEventListener('click', (e) => {
-      e.stopPropagation();
-      execBox.classList.toggle('hidden');
-    });
 
     // Bookmark toggle
     const btnBm = card.querySelector('.btn-bookmark');

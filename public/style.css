@@ -695,8 +695,10 @@ body.dark-theme .sources-group-badge {
 }
 
 .card-summary {
-  font-size: 0.85rem;
-  color: var(--text-muted);
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+  margin-top: 2px;
 }
 
 /* SECTOR HASHTAGS */
@@ -704,6 +706,7 @@ body.dark-theme .sources-group-badge {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  margin-top: 4px;
 }
 
 .sector-chip {
@@ -713,40 +716,6 @@ body.dark-theme .sources-group-badge {
   background-color: rgba(194, 65, 12, 0.08);
   padding: 2px 6px;
   border-radius: 4px;
-}
-
-/* EXECUTIVE BULLET SUMMARY COLLAPSIBLE BOX */
-.btn-exec-summary {
-  background: none;
-  border: none;
-  color: var(--accent-color);
-  font-family: var(--font-body);
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 0;
-  text-align: left;
-}
-
-.exec-summary-box {
-  background-color: var(--bg-color);
-  border-left: 3px solid var(--accent-color);
-  padding: 8px 12px;
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  margin-top: 4px;
-}
-
-.exec-summary-box ul {
-  padding-left: 16px;
-  font-size: 0.8rem;
-  color: var(--text-primary);
-}
-
-.exec-summary-box li {
-  margin-bottom: 4px;
 }
 
 .card-footer {
