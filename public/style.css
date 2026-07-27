@@ -176,6 +176,28 @@ body {
 .sidebar-header {
   padding: var(--spacing-md);
   border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn-hide-sidebar {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.btn-hide-sidebar:hover {
+  color: var(--text-primary);
+}
+
+.btn-hide-sidebar svg {
+  width: 20px;
+  height: 20px;
 }
 
 .brand {
@@ -327,6 +349,18 @@ body.dark-theme .nav-badge {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  transition: margin-left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Sidebar hidden state for desktop */
+.dashboard-container.sidebar-hidden .app-sidebar {
+  transform: translateX(-100%);
+}
+.dashboard-container.sidebar-hidden .main-dashboard {
+  margin-left: 0;
+}
+.dashboard-container.sidebar-hidden .mobile-menu-toggle {
+  display: block;
 }
 
 /* HEADER */

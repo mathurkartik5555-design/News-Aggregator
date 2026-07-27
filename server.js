@@ -89,7 +89,6 @@ function formatEarningsReport(text) {
   return relevantSentences.join(' ');
 }
 
-// Truncate summary text cleanly to max 45-50 words (2 concise sentences)
 function truncateTo100Words(text, isEarnings = false) {
   let cleaned = cleanText(text);
   if (isEarnings) {
@@ -99,8 +98,10 @@ function truncateTo100Words(text, isEarnings = false) {
   const sentences = cleaned.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 10);
   let summary = '';
   
-  if (sentences.length >= 2) {
-    summary = `${sentences[0]} ${sentences[1]}`;
+  if (sentences.length >= 4) {
+    summary = `${sentences[0]} ${sentences[1]} ${sentences[2]} ${sentences[3]}`;
+  } else if (sentences.length >= 2) {
+    summary = sentences.slice(0, sentences.length).join(' ');
   } else if (sentences.length === 1) {
     summary = sentences[0];
   } else {
@@ -108,10 +109,10 @@ function truncateTo100Words(text, isEarnings = false) {
   }
 
   const words = summary.split(' ');
-  if (words.length <= 48) {
+  if (words.length <= 100) {
     return summary;
   }
-  return words.slice(0, 48).join(' ') + '...';
+  return words.slice(0, 100).join(' ') + '...';
 }
 
 // Sector & Industry Classifier

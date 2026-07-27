@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Sidebar elements
   const appSidebar = document.getElementById('app-sidebar');
   const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+  const btnHideSidebar = document.getElementById('btn-hide-sidebar');
   const navItems = document.querySelectorAll('.nav-item');
   const badgeIndia = document.getElementById('badge-india');
   const badgeWorld = document.getElementById('badge-world');
@@ -102,7 +103,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (btnToggleSidebar) {
     btnToggleSidebar.addEventListener('click', () => {
-      appSidebar.classList.toggle('open');
+      const container = document.querySelector('.dashboard-container');
+      if (window.innerWidth > 900 && container.classList.contains('sidebar-hidden')) {
+        container.classList.remove('sidebar-hidden');
+      } else {
+        appSidebar.classList.toggle('open');
+      }
+    });
+  }
+
+  if (btnHideSidebar) {
+    btnHideSidebar.addEventListener('click', () => {
+      document.querySelector('.dashboard-container').classList.add('sidebar-hidden');
     });
   }
 
