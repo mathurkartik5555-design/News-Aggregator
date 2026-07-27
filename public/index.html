@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="News - Curated Real-Time Economic, Financial, and Logistics Insights">
-  <title>News</title>
+  <title>News Intelligence Dashboard</title>
   <!-- Google Fonts: Outfit (Headings) and Inter (Body) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,114 +12,194 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="app-header">
-    <div class="header-container">
-      <div class="brand">
-        <h1 class="logo">News</h1>
-        <span class="pulse-indicator" id="live-indicator"></span>
+
+  <!-- Breaking News Flash Banner -->
+  <div id="breaking-banner" class="breaking-banner hidden">
+    <div class="breaking-content">
+      <span class="breaking-pulse"></span>
+      <span class="breaking-tag">⚡ BREAKING NEWS</span>
+      <span id="breaking-text" class="breaking-text">...</span>
+      <a id="breaking-link" href="#" target="_blank" rel="noopener" class="breaking-link">Read Story →</a>
+    </div>
+    <button id="btn-close-breaking" class="btn-close-banner" aria-label="Close breaking news">&times;</button>
+  </div>
+
+  <div class="dashboard-container">
+    
+    <!-- LEFT SIDEBAR NAVIGATION -->
+    <aside class="app-sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <h1 class="logo">News</h1>
+          <span class="pulse-indicator" id="live-indicator"></span>
+        </div>
       </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-label">FEEDS & CATEGORIES</div>
+        <button class="nav-item active" data-feed="india" id="nav-india">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+          <span>India Markets</span>
+          <span class="nav-badge" id="badge-india">0</span>
+        </button>
+
+        <button class="nav-item" data-feed="world" id="nav-world">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 002 2h1.5a2.5 2.5 0 002.5-2.5V7.5a2.5 2.5 0 00-2.5-2.5H15M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Global / World</span>
+          <span class="nav-badge" id="badge-world">0</span>
+        </button>
+
+        <button class="nav-item" data-feed="logistics" id="nav-logistics">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+          <span>Logistics & Transport</span>
+          <span class="nav-badge" id="badge-logistics">0</span>
+        </button>
+
+        <button class="nav-item" data-feed="all" id="nav-all">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+          <span>All Feeds (Combined)</span>
+        </button>
+
+        <div class="nav-group-label">MY RESEARCH</div>
+        <button class="nav-item" data-feed="bookmarks" id="nav-bookmarks">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+          <span>Saved Bookmarks</span>
+          <span class="nav-badge count-badge" id="badge-bookmarks">0</span>
+        </button>
+
+        <button class="nav-item" data-feed="watchlist" id="nav-watchlist">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span>Watchlist Alerts</span>
+          <span class="nav-badge count-badge" id="badge-watchlist-count">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn-sidebar-action" id="btn-manage-watchlist">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+          <span>Edit Watchlist</span>
+        </button>
+
+        <div class="sidebar-meta">
+          <button class="btn-theme" id="btn-theme-toggle" aria-label="Toggle dark mode">
+            <svg class="moon-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+            <svg class="sun-icon hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" /></svg>
+          </button>
+          <button class="btn-mode" id="btn-view-mode" aria-label="Toggle Inshorts Mode">Inshorts</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT DASHBOARD AREA -->
+    <main class="main-dashboard">
       
-      <div class="header-meta">
-        <button class="btn-theme" id="btn-theme-toggle" aria-label="Toggle dark mode">
-          <svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-          </svg>
-          <svg class="sun-icon hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
-          </svg>
-        </button>
-        <button class="btn-mode" id="btn-view-mode" aria-label="Toggle Inshorts Mode">Inshorts Mode</button>
-        <span class="last-updated" id="last-updated-text">Updating...</span>
-        <button class="btn-refresh" id="btn-refresh" aria-label="Refresh feed">
-          <svg class="refresh-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.228 8H18" />
-          </svg>
-          <span>Refresh</span>
-        </button>
-      </div>
-    </div>
-  </header>
+      <!-- HEADER META BAR -->
+      <header class="app-header">
+        <div class="header-left">
+          <button class="mobile-menu-toggle" id="btn-toggle-sidebar" aria-label="Toggle Sidebar">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <h2 class="view-title" id="view-title">India Markets Feed</h2>
+        </div>
+        
+        <div class="header-meta">
+          <span class="last-updated" id="last-updated-text">Updating...</span>
+          <button class="btn-refresh" id="btn-refresh" aria-label="Refresh feed">
+            <svg class="refresh-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.228 8H18" /></svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </header>
 
-  <!-- Real-Time Markets Ticker -->
-  <div id="ticker-container" class="ticker-wrapper"></div>
+      <!-- Real-Time Markets Ticker -->
+      <div id="ticker-container" class="ticker-wrapper"></div>
 
-  <!-- Filter & Sort Bar -->
-  <section class="filter-bar">
-    <div class="filter-container">
-      <div class="filter-section search-section">
-        <input type="text" id="search-input" placeholder="Search news..." class="search-input" aria-label="Search news">
+      <!-- Market Impact Scorecard Widget -->
+      <section class="market-scorecard" id="market-scorecard">
+        <div class="scorecard-title">
+          <span>📊 Market Impact Highlights</span>
+          <span class="scorecard-sub">Key index drivers & sector news</span>
+        </div>
+        <div class="scorecard-grid" id="scorecard-grid">
+          <!-- Dynamically populated index drivers -->
+        </div>
+      </section>
+
+      <!-- Filter & Sector Search Bar -->
+      <section class="filter-bar">
+        <div class="filter-container">
+          <div class="filter-section search-section">
+            <input type="text" id="search-input" placeholder="Search headline, ticker, keyword..." class="search-input" aria-label="Search news">
+          </div>
+          
+          <div class="filter-section">
+            <span class="filter-label">Sectors:</span>
+            <div class="pill-group sector-pills" id="sector-pills">
+              <button class="pill active" data-sector="all">All</button>
+              <button class="pill" data-sector="Banking">#Banking</button>
+              <button class="pill" data-sector="IT & Tech">#IT & Tech</button>
+              <button class="pill" data-sector="Auto & EV">#Auto & EV</button>
+              <button class="pill" data-sector="Pharma">#Pharma</button>
+              <button class="pill" data-sector="Energy & Infra">#Energy</button>
+              <button class="pill" data-sector="Logistics">#Logistics</button>
+              <button class="pill" data-sector="MacroEconomy">#Macro</button>
+            </div>
+          </div>
+
+          <div class="filter-section">
+            <span class="filter-label">Sort & Filter:</span>
+            <div class="pill-group" id="filter-pills">
+              <button class="pill-toggle" data-filter="high-priority">High Priority</button>
+              <button class="pill-toggle" data-filter="earnings">Earnings</button>
+              <button class="pill-toggle" data-filter="watchlist">Watchlist Match</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEED CONTAINER -->
+      <section class="content-feed-area">
+        <div class="cards-container" id="cards-container">
+          <!-- Skeleton Loaders -->
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- WATCHLIST MANAGER MODAL -->
+  <div class="modal-overlay hidden" id="watchlist-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Manage Watchlist & Keywords</h3>
+        <button class="btn-close-modal" id="btn-close-watchlist">&times;</button>
       </div>
-      <div class="filter-section">
-        <span class="filter-label">Sort by:</span>
-        <div class="pill-group" id="sort-pills">
-          <button class="pill active" data-sort="priority-desc">Priority (High-Low)</button>
-          <button class="pill" data-sort="priority-asc">Priority (Low-High)</button>
-          <button class="pill" data-sort="date-desc">New to Old</button>
-          <button class="pill" data-sort="date-asc">Old to New</button>
+      <div class="modal-body">
+        <p class="modal-desc">Add stock tickers (e.g. <code>TCS</code>, <code>RELIANCE</code>) or keywords (e.g. <code>RBI</code>, <code>Semiconductor</code>). Any news containing these terms will be highlighted with a gold border.</p>
+        
+        <div class="watchlist-input-row">
+          <input type="text" id="input-watchlist-tag" placeholder="e.g. TCS, HDFCBANK, Inflation..." class="watchlist-input">
+          <button id="btn-add-watchlist-tag" class="btn-add-tag">Add Keyword</button>
+        </div>
+
+        <div class="watchlist-tags-list" id="watchlist-tags-list">
+          <!-- Dynamically populated watchlist tags -->
         </div>
       </div>
-      <div class="filter-section">
-        <span class="filter-label">Filter:</span>
-        <div class="pill-group" id="filter-pills">
-          <button class="pill-toggle" data-filter="high-priority">High Priority Only</button>
-          <button class="pill-toggle" data-filter="earnings">Earnings Only</button>
-        </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-save-watchlist">Save & Close</button>
       </div>
     </div>
-  </section>
+  </div>
 
-  <!-- Mobile Tab Navigation -->
-  <nav class="mobile-tabs" id="mobile-tabs">
-    <button class="tab-button active" data-tab="india">India</button>
-    <button class="tab-button" data-tab="world">World</button>
-    <button class="tab-button" data-tab="logistics">Logistics</button>
-  </nav>
-
-  <main class="feed-grid">
-    <!-- India Feed -->
-    <section class="feed-column" id="col-india">
-      <h2 class="column-title">India</h2>
-      <div class="cards-container" id="container-india">
-        <!-- Skeleton Loaders -->
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
-      </div>
-    </section>
-
-    <!-- World Feed -->
-    <section class="feed-column" id="col-world">
-      <h2 class="column-title">World</h2>
-      <div class="cards-container" id="container-world">
-        <!-- Skeleton Loaders -->
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
-      </div>
-    </section>
-
-    <!-- Logistics Feed -->
-    <section class="feed-column" id="col-logistics">
-      <div class="column-header-with-tag">
-        <h2 class="column-title">Logistics & Transport</h2>
-        <span class="skew-badge">Global & India Skewed</span>
-      </div>
-      <div class="cards-container" id="container-logistics">
-        <!-- Skeleton Loaders -->
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Inshorts Mode Container (Optional Layout) -->
+  <!-- Inshorts Mode Container -->
   <section id="inshorts-container" class="inshorts-container">
     <div class="inshorts-card-wrapper">
       <button class="inshorts-nav btn-prev" id="inshorts-prev" aria-label="Previous News">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
-        </svg>
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
       </button>
       
       <div id="inshorts-card-slot" class="inshorts-card-slot">
@@ -127,16 +207,13 @@
       </div>
       
       <button class="inshorts-nav btn-next" id="inshorts-next" aria-label="Next News">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-        </svg>
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
       </button>
     </div>
+    
     <div class="inshorts-side-panel">
       <button class="btn-side-toggle" id="btn-toggle-mobile-frame" aria-label="Toggle Mobile Frame View">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-        </svg>
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
         <span>Mobile Mode</span>
       </button>
     </div>

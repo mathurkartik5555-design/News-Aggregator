@@ -1,17 +1,43 @@
-// FRONTEND LOGIC - NEWS AGGREGATOR
+// FRONTEND LOGIC - NEWS AGGREGATOR & EQUITY RESEARCH DASHBOARD
 
 document.addEventListener('DOMContentLoaded', () => {
   // Elements
   const btnRefresh = document.getElementById('btn-refresh');
   const lastUpdatedText = document.getElementById('last-updated-text');
-  const containerIndia = document.getElementById('container-india');
-  const containerWorld = document.getElementById('container-world');
-  const containerLogistics = document.getElementById('container-logistics');
-  const tabButtons = document.querySelectorAll('.tab-button');
+  const cardsContainer = document.getElementById('cards-container');
+  const viewTitle = document.getElementById('view-title');
   const btnThemeToggle = document.getElementById('btn-theme-toggle');
   const searchInput = document.getElementById('search-input');
   
-  // Inshorts mode elements
+  // Sidebar elements
+  const appSidebar = document.getElementById('app-sidebar');
+  const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+  const navItems = document.querySelectorAll('.nav-item');
+  const badgeIndia = document.getElementById('badge-india');
+  const badgeWorld = document.getElementById('badge-world');
+  const badgeLogistics = document.getElementById('badge-logistics');
+  const badgeBookmarks = document.getElementById('badge-bookmarks');
+  const badgeWatchlistCount = document.getElementById('badge-watchlist-count');
+
+  // Breaking News Banner
+  const breakingBanner = document.getElementById('breaking-banner');
+  const breakingText = document.getElementById('breaking-text');
+  const breakingLink = document.getElementById('breaking-link');
+  const btnCloseBreaking = document.getElementById('btn-close-breaking');
+
+  // Market Scorecard Widget
+  const scorecardGrid = document.getElementById('scorecard-grid');
+
+  // Watchlist Modal
+  const btnManageWatchlist = document.getElementById('btn-manage-watchlist');
+  const watchlistModal = document.getElementById('watchlist-modal');
+  const btnCloseWatchlist = document.getElementById('btn-close-watchlist');
+  const btnSaveWatchlist = document.getElementById('btn-save-watchlist');
+  const inputWatchlistTag = document.getElementById('input-watchlist-tag');
+  const btnAddWatchlistTag = document.getElementById('btn-add-watchlist-tag');
+  const watchlistTagsList = document.getElementById('watchlist-tags-list');
+
+  // Inshorts Mode Elements
   const btnViewMode = document.getElementById('btn-view-mode');
   const btnExitInshorts = document.getElementById('btn-exit-inshorts');
   const inshortsPrev = document.getElementById('inshorts-prev');
@@ -19,64 +45,132 @@ document.addEventListener('DOMContentLoaded', () => {
   const inshortsCardSlot = document.getElementById('inshorts-card-slot');
   const inshortsCounter = document.getElementById('inshorts-counter');
   const btnToggleMobileFrame = document.getElementById('btn-toggle-mobile-frame');
-  
-  const feedColumns = {
-    india: document.getElementById('col-india'),
-    world: document.getElementById('col-world'),
-    logistics: document.getElementById('col-logistics')
-  };
 
-  // State
-  let activeTab = 'india';
-  let rawNewsData = null; // Original data from backend
-  let activeSort = 'priority-desc';
+  // STATE
+  let activeFeedCategory = 'india'; // 'india', 'world', 'logistics', 'all', 'bookmarks', 'watchlist'
+  let rawNewsData = { india: [], world: [], logistics: [] };
+  let activeSector = 'all';
   let activeSearchQuery = '';
   let activeFilters = {
     'high-priority': false,
-    'earnings': false
+    'earnings': false,
+    'watchlist': false
   };
+
+  // Local Storage State
+  let userWatchlist = JSON.parse(localStorage.getItem('userWatchlist') || '["TCS", "RELIANCE", "RBI", "HDFCBANK", "Inflation"]');
+  let userBookmarks = JSON.parse(localStorage.getItem('userBookmarks') || '{}'); // { articleId: articleObj }
+  const readArticles = new Set(JSON.parse(localStorage.getItem('readArticles') || '[]'));
 
   // Inshorts mode state
   let isInshortsMode = false;
   let inshortsIndex = 0;
   let inshortsList = [];
 
-  // Read/Unread Articles local persistence
-  const readArticles = new Set(JSON.parse(localStorage.getItem('readArticles') || '[]'));
-
-  // Theme Caching and Initialization
+  // Theme setup
   const currentTheme = localStorage.getItem('theme') || 'light';
   if (currentTheme === 'dark') {
     document.body.classList.add('dark-theme');
     updateThemeIcons(true);
   }
 
-  // Initialize: Fetch news on load
+  // Initialize
   fetchNews(false);
-  renderTicker();
+  renderTickerAndScorecard();
+  updateWatchlistBadge();
+  updateBookmarksBadge();
 
-  // Refresh market data every 30 seconds (real-time when open, otherwise latest day's close)
-  setInterval(renderTicker, 30 * 1000);
+  setInterval(renderTickerAndScorecard, 30 * 1000);
 
-  // Event Listeners
-  btnRefresh.addEventListener('click', () => {
-    fetchNews(true);
-  });
+  // EVENT LISTENERS
+  btnRefresh.addEventListener('click', () => fetchNews(true));
 
-  // Mobile Tabs
-  tabButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const targetTab = btn.getAttribute('data-tab');
-      switchTab(targetTab);
+  // Sidebar navigation
+  navItems.forEach(item => {
+    item.addEventListener('click', () => {
+      navItems.forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      const feed = item.getAttribute('data-feed');
+      switchCategory(feed);
+      
+      // Close sidebar on mobile after tap
+      if (window.innerWidth <= 900) {
+        appSidebar.classList.remove('open');
+      }
     });
   });
 
-  // Theme Toggle Event
+  if (btnToggleSidebar) {
+    btnToggleSidebar.addEventListener('click', () => {
+      appSidebar.classList.toggle('open');
+    });
+  }
+
+  // Theme toggle
   btnThemeToggle.addEventListener('click', () => {
     const isDark = document.body.classList.toggle('dark-theme');
     localStorage.setItem('theme', isDark ? 'dark' : 'light');
     updateThemeIcons(isDark);
   });
+
+  // Watchlist Modal controls
+  if (btnManageWatchlist) {
+    btnManageWatchlist.addEventListener('click', () => {
+      renderWatchlistModalTags();
+      watchlistModal.classList.remove('hidden');
+    });
+  }
+
+  if (btnCloseWatchlist) {
+    btnCloseWatchlist.addEventListener('click', () => watchlistModal.classList.add('hidden'));
+  }
+  if (btnSaveWatchlist) {
+    btnSaveWatchlist.addEventListener('click', () => watchlistModal.classList.add('hidden'));
+  }
+
+  if (btnAddWatchlistTag) {
+    btnAddWatchlistTag.addEventListener('click', addWatchlistTag);
+  }
+  if (inputWatchlistTag) {
+    inputWatchlistTag.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addWatchlistTag();
+    });
+  }
+
+  // Breaking banner close
+  if (btnCloseBreaking) {
+    btnCloseBreaking.addEventListener('click', () => breakingBanner.classList.add('hidden'));
+  }
+
+  // Sector Pill Filter Buttons
+  const sectorPills = document.querySelectorAll('#sector-pills .pill');
+  sectorPills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      sectorPills.forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      activeSector = pill.getAttribute('data-sector');
+      renderCurrentFeed();
+    });
+  });
+
+  // Filter Toggles
+  const filterPills = document.querySelectorAll('#filter-pills .pill-toggle');
+  filterPills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      const filterType = pill.getAttribute('data-filter');
+      activeFilters[filterType] = !activeFilters[filterType];
+      pill.classList.toggle('active', activeFilters[filterType]);
+      renderCurrentFeed();
+    });
+  });
+
+  // Search input
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      activeSearchQuery = e.target.value.toLowerCase().trim();
+      renderCurrentFeed();
+    });
+  }
 
   // Inshorts Mode Event Listeners
   if (btnViewMode) btnViewMode.addEventListener('click', toggleInshortsMode);
@@ -84,7 +178,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (inshortsPrev) inshortsPrev.addEventListener('click', navigateInshortsPrev);
   if (inshortsNext) inshortsNext.addEventListener('click', navigateInshortsNext);
 
-  // Mobile View simulation frame toggle listener
   if (btnToggleMobileFrame) {
     btnToggleMobileFrame.addEventListener('click', () => {
       const container = document.getElementById('inshorts-container');
@@ -111,50 +204,463 @@ document.addEventListener('DOMContentLoaded', () => {
   // Touch and Mouse drag-to-scroll swipe navigation
   let dragStartY = 0;
   let isDragging = false;
-  
-  function startDrag(y) {
-    dragStartY = y;
-    isDragging = true;
-  }
-  
+  function startDrag(y) { dragStartY = y; isDragging = true; }
   function endDrag(y) {
     if (!isDragging) return;
     isDragging = false;
     const diff = dragStartY - y;
-    const threshold = 50; // drag threshold
-    if (diff > threshold) {
-      navigateInshortsNext();
-    } else if (diff < -threshold) {
-      navigateInshortsPrev();
-    }
+    if (diff > 50) navigateInshortsNext();
+    else if (diff < -50) navigateInshortsPrev();
   }
 
   if (inshortsCardSlot) {
-    // Touch Drag support
-    inshortsCardSlot.addEventListener('touchstart', e => {
-      startDrag(e.touches[0].clientY);
-    }, { passive: true });
-    inshortsCardSlot.addEventListener('touchend', e => {
-      endDrag(e.changedTouches[0].clientY);
-    }, { passive: true });
+    inshortsCardSlot.addEventListener('touchstart', e => startDrag(e.touches[0].clientY), { passive: true });
+    inshortsCardSlot.addEventListener('touchend', e => endDrag(e.changedTouches[0].clientY), { passive: true });
+    inshortsCardSlot.addEventListener('mousedown', e => { startDrag(e.clientY); inshortsCardSlot.style.cursor = 'grabbing'; });
+    inshortsCardSlot.addEventListener('mouseup', e => { endDrag(e.clientY); inshortsCardSlot.style.cursor = 'grab'; });
+    inshortsCardSlot.addEventListener('mouseleave', e => { if (isDragging) { endDrag(e.clientY); inshortsCardSlot.style.cursor = 'grab'; } });
+  }
 
-    // Mouse Drag support (simulates mobile touch dragging)
-    inshortsCardSlot.addEventListener('mousedown', e => {
-      startDrag(e.clientY);
-      inshortsCardSlot.style.cursor = 'grabbing';
-    });
-    inshortsCardSlot.addEventListener('mouseup', e => {
-      endDrag(e.clientY);
-      inshortsCardSlot.style.cursor = 'grab';
-    });
-    inshortsCardSlot.addEventListener('mouseleave', e => {
-      if (isDragging) {
-        endDrag(e.clientY);
-        inshortsCardSlot.style.cursor = 'grab';
+  // FETCH NEWS DATA
+  async function fetchNews(isManualRefresh = false) {
+    if (isManualRefresh) {
+      btnRefresh.querySelector('span').textContent = 'Refreshing...';
+      btnRefresh.style.opacity = '0.7';
+    }
+
+    try {
+      const endpoint = isManualRefresh ? '/api/refresh' : '/api/news';
+      const method = isManualRefresh ? 'POST' : 'GET';
+      const response = await fetch(endpoint, { method });
+      const json = await response.json();
+
+      if (json.success) {
+        rawNewsData = json.data;
+        updateSidebarBadges();
+        updateLastUpdated(json.lastFetched);
+        triggerBreakingBanner();
+        renderCurrentFeed();
       }
+    } catch (err) {
+      console.error('Error fetching news:', err);
+    } finally {
+      if (isManualRefresh) {
+        btnRefresh.querySelector('span').textContent = 'Refresh';
+        btnRefresh.style.opacity = '1';
+      }
+    }
+  }
+
+  function updateLastUpdated(timestampStr) {
+    if (!timestampStr) return;
+    const date = new Date(timestampStr);
+    lastUpdatedText.textContent = `Updated ${formatTimeAgo(date)}`;
+  }
+
+  function updateSidebarBadges() {
+    if (badgeIndia) badgeIndia.textContent = rawNewsData.india ? rawNewsData.india.length : 0;
+    if (badgeWorld) badgeWorld.textContent = rawNewsData.world ? rawNewsData.world.length : 0;
+    if (badgeLogistics) badgeLogistics.textContent = rawNewsData.logistics ? rawNewsData.logistics.length : 0;
+    updateBookmarksBadge();
+    updateWatchlistBadge();
+  }
+
+  function updateBookmarksBadge() {
+    const count = Object.keys(userBookmarks).length;
+    if (badgeBookmarks) badgeBookmarks.textContent = count;
+  }
+
+  function updateWatchlistBadge() {
+    if (badgeWatchlistCount) badgeWatchlistCount.textContent = userWatchlist.length;
+  }
+
+  // SWITCH CATEGORY FEED
+  function switchCategory(category) {
+    activeFeedCategory = category;
+    const titleMap = {
+      india: 'India Markets Feed',
+      world: 'Global / World News',
+      logistics: 'Logistics & Transport Feed',
+      all: 'All Feeds (Combined Overview)',
+      bookmarks: 'Saved Research Bookmarks',
+      watchlist: 'Watchlist Alerts Feed'
+    };
+    if (viewTitle) viewTitle.textContent = titleMap[category] || 'News Feed';
+
+    if (isInshortsMode) {
+      prepareInshortsList();
+      renderInshortsCard();
+    } else {
+      renderCurrentFeed();
+    }
+  }
+
+  // GET ACTIVE ARTICLES ARRAY
+  function getRawCategoryArticles() {
+    if (activeFeedCategory === 'india') return rawNewsData.india || [];
+    if (activeFeedCategory === 'world') return rawNewsData.world || [];
+    if (activeFeedCategory === 'logistics') return rawNewsData.logistics || [];
+    if (activeFeedCategory === 'all') return [...(rawNewsData.india || []), ...(rawNewsData.world || []), ...(rawNewsData.logistics || [])];
+    if (activeFeedCategory === 'bookmarks') return Object.values(userBookmarks);
+    if (activeFeedCategory === 'watchlist') {
+      const combined = [...(rawNewsData.india || []), ...(rawNewsData.world || []), ...(rawNewsData.logistics || [])];
+      return combined.filter(article => isWatchlistMatch(article));
+    }
+    return rawNewsData.india || [];
+  }
+
+  // FILTER & PROCESS ARTICLES
+  function getFilteredArticles() {
+    let articles = getRawCategoryArticles();
+
+    // Sector Filter
+    if (activeSector !== 'all') {
+      articles = articles.filter(a => a.sectors && a.sectors.includes(activeSector));
+    }
+
+    // High Priority Filter
+    if (activeFilters['high-priority']) {
+      articles = articles.filter(a => a.priority >= 30);
+    }
+
+    // Earnings Filter
+    if (activeFilters['earnings']) {
+      articles = articles.filter(a => a.isEarnings);
+    }
+
+    // Watchlist Match Filter
+    if (activeFilters['watchlist']) {
+      articles = articles.filter(a => isWatchlistMatch(a));
+    }
+
+    // Search query
+    if (activeSearchQuery) {
+      articles = articles.filter(a => {
+        const title = (a.title || '').toLowerCase();
+        const summary = (a.summary || '').toLowerCase();
+        const source = (a.source || '').toLowerCase();
+        return title.includes(activeSearchQuery) || summary.includes(activeSearchQuery) || source.includes(activeSearchQuery);
+      });
+    }
+
+    return articles;
+  }
+
+  function isWatchlistMatch(article) {
+    if (!userWatchlist || userWatchlist.length === 0) return false;
+    const text = `${article.title || ''} ${article.summary || ''}`.toLowerCase();
+    return userWatchlist.some(term => text.includes(term.toLowerCase()));
+  }
+
+  // RENDER CURRENT FEED CARDS
+  function renderCurrentFeed() {
+    if (!cardsContainer) return;
+    const articles = getFilteredArticles();
+
+    if (articles.length === 0) {
+      cardsContainer.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+          <p style="font-size: 1.1rem; font-weight: 600;">No articles match your active search or filters.</p>
+          <p style="font-size: 0.85rem; margin-top: 0.5rem;">Try resetting your sector filters or search keywords.</p>
+        </div>
+      `;
+      return;
+    }
+
+    cardsContainer.innerHTML = '';
+    articles.forEach(article => {
+      const cardEl = createNewsCardElement(article);
+      cardsContainer.appendChild(cardEl);
     });
-    // Set default cursor to grab for card slot in Inshorts view
-    inshortsCardSlot.style.cursor = 'grab';
+  }
+
+  // CREATE SINGLE NEWS CARD DOM ELEMENT
+  function createNewsCardElement(article) {
+    const card = document.createElement('article');
+    const isMatched = isWatchlistMatch(article);
+    const isBookmarked = !!userBookmarks[article.id];
+    const isRead = readArticles.has(article.link);
+
+    card.className = `news-card ${isMatched ? 'watchlist-matched-card' : ''} ${isRead ? 'read' : ''}`;
+    
+    // Multi-source pill rendering
+    let sourceHtml = `<span class="source-tag">${escapeHtml(article.source)}</span>`;
+    if (article.sources && article.sources.length > 1) {
+      sourceHtml = `<span class="sources-group-badge" title="Covered by ${article.sources.map(s => s.name).join(', ')}">${escapeHtml(article.source)} +${article.sources.length - 1} sources</span>`;
+    }
+
+    // Sentiment badge
+    const sentiment = article.sentiment || { label: 'Neutral', code: 'neutral' };
+    const sentimentClass = sentiment.code || 'neutral';
+    const sentimentIcon = sentimentClass === 'bullish' ? '🟢' : (sentimentClass === 'bearish' ? '🔴' : '⚪');
+
+    // Sector tags
+    const sectorHtml = (article.sectors || []).map(sec => `<span class="sector-chip">#${escapeHtml(sec)}</span>`).join('');
+
+    card.innerHTML = `
+      <div class="card-header-row">
+        <div class="card-source-time">
+          ${sourceHtml}
+          <span>•</span>
+          <span>${article.timeAgo || 'Recent'}</span>
+        </div>
+        <div class="card-badges">
+          ${isMatched ? `<span class="watchlist-badge">★ Watchlist</span>` : ''}
+          <span class="sentiment-badge ${sentimentClass}">${sentimentIcon} ${sentiment.label}</span>
+          ${article.isEarnings ? `<span class="earnings-badge">EARNINGS</span>` : ''}
+          ${article.priority >= 35 ? `<span class="priority-pill">HIGH PRIORITY</span>` : ''}
+        </div>
+      </div>
+
+      <h3 class="card-title">${boldFinancialTerms(escapeHtml(article.title))}</h3>
+      
+      <p class="card-summary">${boldFinancialTerms(escapeHtml(article.summary))}</p>
+
+      <div class="card-sectors">
+        ${sectorHtml}
+      </div>
+
+      <!-- Executive Bullet Summary Collapsible -->
+      <button class="btn-exec-summary" data-id="${article.id}">
+        <span>💡 Read 3-Bullet Executive Summary</span>
+      </button>
+
+      <div class="exec-summary-box hidden" id="exec-box-${article.id}">
+        <ul>
+          ${(article.bullets || [article.summary]).map(b => `<li>${boldFinancialTerms(escapeHtml(b))}</li>`).join('')}
+        </ul>
+      </div>
+
+      <div class="card-footer">
+        <a href="${article.link}" target="_blank" rel="noopener" class="card-link" data-link="${article.link}">
+          <span>Read Full Story</span>
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </a>
+
+        <button class="btn-bookmark ${isBookmarked ? 'bookmarked' : ''}" data-id="${article.id}" aria-label="Bookmark story">
+          <svg fill="${isBookmarked ? 'currentColor' : 'none'}" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+          </svg>
+        </button>
+      </div>
+    `;
+
+    // Executive summary toggle
+    const btnExec = card.querySelector('.btn-exec-summary');
+    const execBox = card.querySelector(`#exec-box-${article.id}`);
+    btnExec.addEventListener('click', (e) => {
+      e.stopPropagation();
+      execBox.classList.toggle('hidden');
+    });
+
+    // Bookmark toggle
+    const btnBm = card.querySelector('.btn-bookmark');
+    btnBm.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleBookmark(article, btnBm);
+    });
+
+    // Mark as read on link click
+    const linkEl = card.querySelector('.card-link');
+    linkEl.addEventListener('click', () => {
+      readArticles.add(article.link);
+      localStorage.setItem('readArticles', JSON.stringify(Array.from(readArticles)));
+      card.classList.add('read');
+    });
+
+    return card;
+  }
+
+  // BOOKMARK TOGGLE
+  function toggleBookmark(article, btnElement) {
+    if (userBookmarks[article.id]) {
+      delete userBookmarks[article.id];
+      btnElement.classList.remove('bookmarked');
+      btnElement.querySelector('svg').setAttribute('fill', 'none');
+    } else {
+      userBookmarks[article.id] = article;
+      btnElement.classList.add('bookmarked');
+      btnElement.querySelector('svg').setAttribute('fill', 'currentColor');
+    }
+    localStorage.setItem('userBookmarks', JSON.stringify(userBookmarks));
+    updateBookmarksBadge();
+
+    if (activeFeedCategory === 'bookmarks') {
+      renderCurrentFeed();
+    }
+  }
+
+  // BREAKING NEWS FLASH BANNER
+  function triggerBreakingBanner() {
+    const all = [...(rawNewsData.india || []), ...(rawNewsData.world || []), ...(rawNewsData.logistics || [])];
+    const topBreaking = all.find(a => a.priority >= 40 && a.timeAgo && (a.timeAgo.includes('m ago') || a.timeAgo === 'Just now'));
+
+    if (topBreaking && breakingBanner && breakingText && breakingLink) {
+      breakingText.textContent = topBreaking.title;
+      breakingLink.href = topBreaking.link;
+      breakingBanner.classList.remove('hidden');
+    }
+  }
+
+  // MARKET SCORECARD WIDGET
+  async function renderTickerAndScorecard() {
+    try {
+      const res = await fetch('/api/markets');
+      const json = await res.json();
+
+      if (json.success && json.data) {
+        // Ticker track
+        const tickerContainer = document.getElementById('ticker-container');
+        if (tickerContainer) {
+          const itemsHtml = json.data.map(item => {
+            const isPos = (item.change || 0) >= 0;
+            const sign = isPos ? '+' : '';
+            return `
+              <div class="ticker-item">
+                <span class="ticker-name">${escapeHtml(item.name)}</span>
+                <span class="ticker-price">${item.price ? item.price.toFixed(2) : '-'}</span>
+                <span class="ticker-change ${isPos ? 'positive' : 'negative'}">
+                  ${sign}${item.change ? item.change.toFixed(2) : '0.00'} (${sign}${item.changePercent ? item.changePercent.toFixed(2) : '0.00'}%)
+                </span>
+              </div>
+            `;
+          }).join('');
+
+          tickerContainer.innerHTML = `<div class="ticker-track">${itemsHtml}${itemsHtml}</div>`;
+        }
+
+        // Market Scorecard grid
+        if (scorecardGrid) {
+          scorecardGrid.innerHTML = json.data.slice(0, 4).map(item => {
+            const isPos = (item.change || 0) >= 0;
+            const sign = isPos ? '+' : '';
+            return `
+              <div class="scorecard-card">
+                <span class="scorecard-name">${escapeHtml(item.name)}</span>
+                <span class="scorecard-val ${isPos ? 'positive' : 'negative'}" style="color: ${isPos ? '#10b981' : '#ef4444'}">
+                  ${item.price ? item.price.toFixed(2) : '-'} <small>(${sign}${item.changePercent ? item.changePercent.toFixed(2) : '0'}%)</small>
+                </span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    } catch (err) {
+      console.error('Error loading market scorecard:', err);
+    }
+  }
+
+  // WATCHLIST MODAL CONTROLS
+  function renderWatchlistModalTags() {
+    if (!watchlistTagsList) return;
+    watchlistTagsList.innerHTML = userWatchlist.map(tag => `
+      <div class="watchlist-tag-item">
+        <span>${escapeHtml(tag)}</span>
+        <button class="btn-remove-tag" data-tag="${escapeHtml(tag)}">&times;</button>
+      </div>
+    `).join('');
+
+    watchlistTagsList.querySelectorAll('.btn-remove-tag').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tag = btn.getAttribute('data-tag');
+        userWatchlist = userWatchlist.filter(t => t !== tag);
+        localStorage.setItem('userWatchlist', JSON.stringify(userWatchlist));
+        updateWatchlistBadge();
+        renderWatchlistModalTags();
+        renderCurrentFeed();
+      });
+    });
+  }
+
+  function addWatchlistTag() {
+    const val = inputWatchlistTag.value.trim();
+    if (val && !userWatchlist.includes(val)) {
+      userWatchlist.push(val);
+      localStorage.setItem('userWatchlist', JSON.stringify(userWatchlist));
+      inputWatchlistTag.value = '';
+      updateWatchlistBadge();
+      renderWatchlistModalTags();
+      renderCurrentFeed();
+    }
+  }
+
+  // INSHORTS MODE LOGIC
+  function toggleInshortsMode() {
+    isInshortsMode = !isInshortsMode;
+    document.body.classList.toggle('inshorts-active', isInshortsMode);
+    
+    const inshortsContainer = document.getElementById('inshorts-container');
+    if (inshortsContainer) inshortsContainer.classList.toggle('active', isInshortsMode);
+
+    if (btnViewMode) {
+      btnViewMode.textContent = isInshortsMode ? 'Grid View' : 'Inshorts';
+    }
+
+    if (isInshortsMode) {
+      prepareInshortsList();
+      inshortsIndex = 0;
+      renderInshortsCard();
+    }
+  }
+
+  function prepareInshortsList() {
+    inshortsList = getFilteredArticles();
+  }
+
+  function renderInshortsCard() {
+    if (!inshortsCardSlot || inshortsList.length === 0) {
+      if (inshortsCardSlot) {
+        inshortsCardSlot.innerHTML = `<div class="news-card"><h3 class="card-title">No articles found in active view.</h3></div>`;
+      }
+      return;
+    }
+
+    if (inshortsIndex >= inshortsList.length) inshortsIndex = 0;
+    if (inshortsIndex < 0) inshortsIndex = inshortsList.length - 1;
+
+    const article = inshortsList[inshortsIndex];
+    inshortsCardSlot.innerHTML = '';
+    const cardEl = createNewsCardElement(article);
+    inshortsCardSlot.appendChild(cardEl);
+
+    if (inshortsCounter) {
+      inshortsCounter.textContent = `${inshortsIndex + 1} of ${inshortsList.length}`;
+    }
+  }
+
+  function navigateInshortsNext() {
+    if (!isInshortsMode || inshortsList.length === 0) return;
+    inshortsIndex++;
+    if (inshortsIndex >= inshortsList.length) inshortsIndex = 0;
+    renderInshortsCard();
+  }
+
+  function navigateInshortsPrev() {
+    if (!isInshortsMode || inshortsList.length === 0) return;
+    inshortsIndex--;
+    if (inshortsIndex < 0) inshortsIndex = inshortsList.length - 1;
+    renderInshortsCard();
+  }
+
+  // EQUITY RESEARCH HIGHLIGHTER
+  function boldFinancialTerms(text) {
+    if (!text) return '';
+
+    const patterns = [
+      /\b(\d+(\.\d+)?\s*(percent|%|cr|crore|lakh|million|billion|trillion|bps))\b/gi,
+      /\b(Rs\.?\s*\d+(\.\d+)?(\s*(cr|crore|lakh|billion|million))?)\b/gi,
+      /\b(\$\d+(\.\d+)?(\s*(billion|million|trillion))?)\b/gi,
+      /\b(EBITDA|PAT|P\/E|EPS|CAGR|RoCE|RoE|NPA|GNPA|NNPA|NIM|YoY|QoQ|FY\d{2})\b/g,
+      /\b(Nifty|Sensex|RBI|Fed|FOMC|CPI|WPI|GDP|FII|DII)\b/g,
+      /\b(TCS|Infosys|Wipro|HDFC|ICICI|Reliance|SBI|Tata Motors|Maruti|Mahindra|Bharti Airtel|L&T|Adani)\b/g
+    ];
+
+    let processed = text;
+    patterns.forEach(pattern => {
+      processed = processed.replace(pattern, '<strong>$&</strong>');
+    });
+
+    return processed;
   }
 
   function updateThemeIcons(isDark) {
@@ -169,516 +675,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  async function renderTicker() {
-    const container = document.getElementById('ticker-container');
-    if (!container) return;
-    
-    const track = container.querySelector('.ticker-track');
-    const isInitialLoad = !track || track.querySelector('span')?.textContent.includes('Loading') || track.querySelector('span')?.textContent.includes('unavailable');
-    
-    try {
-      const res = await fetch('/api/markets');
-      const json = await res.json();
-      if (!json.success) throw new Error('Failed');
-      
-      if (isInitialLoad) {
-        let itemsHtml = '';
-        json.data.forEach((item, idx) => {
-          const isPos = item.change >= 0;
-          const colorClass = isPos ? 'positive' : 'negative';
-          const sign = isPos ? '+' : '';
-          const isCurrency = item.symbol === 'USDINR=X';
-          const decimals = isCurrency ? 4 : 2;
-          const price = (item.price || 0).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-          const change = (item.change || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          const pct = (item.changePercent || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          
-          itemsHtml += `
-            <div class="ticker-item" data-index="${idx}">
-              <span class="ticker-name">${item.name}</span>
-              <span class="ticker-price">${price}</span>
-              <span class="ticker-change ${colorClass}">${sign}${change} (${sign}${pct}%)</span>
-            </div>
-          `;
-        });
-        container.innerHTML = `<div class="ticker-track">${itemsHtml}${itemsHtml}</div>`;
-      } else {
-        const items = container.querySelectorAll('.ticker-item');
-        json.data.forEach((item, idx) => {
-          const instances = [items[idx], items[idx + json.data.length]];
-          instances.forEach(inst => {
-            if (!inst) return;
-            const priceEl = inst.querySelector('.ticker-price');
-            const changeEl = inst.querySelector('.ticker-change');
-            
-            const isPos = item.change >= 0;
-            const colorClass = isPos ? 'positive' : 'negative';
-            const sign = isPos ? '+' : '';
-            const isCurrency = item.symbol === 'USDINR=X';
-            const decimals = isCurrency ? 4 : 2;
-            const priceText = (item.price || 0).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-            const changeText = (item.change || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const pctText = (item.changePercent || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            
-            if (priceEl) priceEl.textContent = priceText;
-            if (changeEl) {
-              changeEl.textContent = `${sign}${changeText} (${sign}${pctText}%)`;
-              changeEl.className = `ticker-change ${colorClass}`;
-            }
-          });
-        });
-      }
-    } catch (e) {
-      if (isInitialLoad) {
-        container.innerHTML = '<div class="ticker-track"><span style="color:var(--text-muted)">Market data unavailable</span></div>';
-      }
-    }
-  }
-
-  // Search Input Event
-  searchInput.addEventListener('input', (e) => {
-    activeSearchQuery = e.target.value.trim();
-    processAndRenderFeeds();
-  });
-
-  // Sort Pills Events
-  const sortPills = document.querySelectorAll('#sort-pills .pill');
-  sortPills.forEach(pill => {
-    pill.addEventListener('click', () => {
-      sortPills.forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      activeSort = pill.getAttribute('data-sort');
-      processAndRenderFeeds();
-    });
-  });
-
-  // Filter Pills Events
-  const filterPills = document.querySelectorAll('#filter-pills .pill-toggle');
-  filterPills.forEach(pill => {
-    pill.addEventListener('click', () => {
-      pill.classList.toggle('active');
-      const filterType = pill.getAttribute('data-filter');
-      activeFilters[filterType] = pill.classList.contains('active');
-      processAndRenderFeeds();
-    });
-  });
-
-  // Mark Article as Read Helper
-  function markAsRead(link, cardElement) {
-    if (!readArticles.has(link)) {
-      readArticles.add(link);
-      localStorage.setItem('readArticles', JSON.stringify(Array.from(readArticles)));
-      if (cardElement) {
-        cardElement.classList.add('read');
-      }
-    }
-  }
-
-  // Process rawNewsData based on active search, filters & sort, then render
-  function processAndRenderFeeds() {
-    if (!rawNewsData) return;
-
-    const processedData = {};
-    for (const category of ['india', 'world', 'logistics']) {
-      let items = [...(rawNewsData[category] || [])];
-
-      // 1. Apply Search Query Filter
-      if (activeSearchQuery) {
-        const q = activeSearchQuery.toLowerCase();
-        items = items.filter(item => 
-          item.title.toLowerCase().includes(q) || 
-          item.summary.toLowerCase().includes(q) ||
-          item.source.toLowerCase().includes(q)
-        );
-      }
-
-      // 2. Apply Curation Filters
-      if (activeFilters['high-priority']) {
-        items = items.filter(item => item.priority > 35);
-      }
-      if (activeFilters['earnings']) {
-        items = items.filter(item => item.isEarnings);
-      }
-
-      // 3. Apply Sorting
-      items.sort((a, b) => {
-        if (activeSort === 'priority-desc') {
-          return b.priority - a.priority;
-        } else if (activeSort === 'priority-asc') {
-          return a.priority - b.priority;
-        } else if (activeSort === 'date-desc') {
-          return new Date(b.pubDate) - new Date(a.pubDate);
-        } else if (activeSort === 'date-asc') {
-          return new Date(a.pubDate) - new Date(b.pubDate);
-        }
-        return 0;
-      });
-
-      processedData[category] = items;
-    }
-
-    renderFeeds(processedData);
-  }
-
-  // Fetch News from Backend
-  async function fetchNews(isForceRefresh = false) {
-    try {
-      setLoadingState(true);
-      const url = isForceRefresh ? '/api/refresh' : '/api/news';
-      const method = isForceRefresh ? 'POST' : 'GET';
-      
-      const response = await fetch(url, {
-        method: method,
-        headers: { 'Content-Type': 'application/json' }
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const result = await response.json();
-      
-      if (result.success && result.data) {
-        rawNewsData = result.data;
-        processAndRenderFeeds();
-        updateLastFetched(result.lastFetched);
-      } else {
-        renderError('Failed to parse news payload.');
-      }
-    } catch (error) {
-      console.error('Error fetching news:', error);
-      renderError('Unable to connect to news server.');
-    } finally {
-      setLoadingState(false);
-    }
-  }
-
-  // Set loading states
-  function setLoadingState(isLoading) {
-    if (isLoading) {
-      btnRefresh.classList.add('loading');
-      btnRefresh.disabled = true;
-      btnRefresh.querySelector('span').textContent = 'Refreshing...';
-      
-      // If containers are empty, show skeleton loaders
-      if (containerIndia.children.length === 0 || containerIndia.querySelector('.empty-state')) {
-        showSkeletons();
-      }
-    } else {
-      btnRefresh.classList.remove('loading');
-      btnRefresh.disabled = false;
-      btnRefresh.querySelector('span').textContent = 'Refresh';
-    }
-  }
-
-  // Render Skeleton cards
-  function showSkeletons() {
-    const skeletonHTML = `
-      <div class="skeleton-card"></div>
-      <div class="skeleton-card"></div>
-      <div class="skeleton-card"></div>
-    `;
-    containerIndia.innerHTML = skeletonHTML;
-    containerWorld.innerHTML = skeletonHTML;
-    containerLogistics.innerHTML = skeletonHTML;
-  }
-
-  // Render feeds into their respective columns
-  function renderFeeds(data) {
-    renderCategoryFeed(containerIndia, data.india || [], 'India');
-    renderCategoryFeed(containerWorld, data.world || [], 'World');
-    renderCategoryFeed(containerLogistics, data.logistics || [], 'Logistics & Transport');
-  }
-
-  function renderCategoryFeed(container, items, categoryName) {
-    container.innerHTML = '';
-    
-    if (items.length === 0) {
-      container.innerHTML = `
-        <div class="empty-state">
-          No news from the last 24 hours.
-        </div>
-      `;
-      return;
-    }
-
-    items.forEach(item => {
-      const card = document.createElement('article');
-      const isRead = readArticles.has(item.link);
-      card.className = `news-card${isRead ? ' read' : ''}`;
-      
-      // Determine if it is High Priority
-      const isHighPriority = item.priority > 35;
-      const priorityBadge = isHighPriority ? `<span class="priority-pill">High Priority</span>` : '';
-      const earningsBadge = item.isEarnings ? `<span class="earnings-badge">Earnings</span>` : '';
-      
-      // Trend & Sentiment Label Badge
-      let trendBadge = '';
-      if (item.trendLabel) {
-        const trendTypeClass = item.trendType ? ` trend-${item.trendType}` : '';
-        trendBadge = `<span class="trend-badge${trendTypeClass}">${escapeHTML(item.trendLabel)}</span>`;
-      }
-
-      card.innerHTML = `
-        <div class="card-meta">
-          <div class="card-source-time">
-            <span class="source-tag">${escapeHTML(item.source)}</span>
-            <span>•</span>
-            <span>${escapeHTML(item.timeAgo)}</span>
-          </div>
-          <div class="card-badges">
-            ${trendBadge}
-            ${earningsBadge}
-            ${priorityBadge}
-          </div>
-        </div>
-        <a href="${escapeHTML(item.link)}" target="_blank" rel="noopener noreferrer" class="card-title">
-          ${highlightEquityMetrics(item.title)}
-        </a>
-        <p class="card-summary">${highlightEquityMetrics(item.summary)}</p>
-        <a href="${escapeHTML(item.link)}" target="_blank" rel="noopener noreferrer" class="card-link">
-          Read Full Source
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-          </svg>
-        </a>
-      `;
-
-      // Mark as read when clicking the title link or full source link
-      card.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', () => {
-          markAsRead(item.link, card);
-        });
-      });
-
-      container.appendChild(card);
-    });
-  }
-
-  // Update last fetched text
-  let lastFetchedTime = null;
-  function updateLastFetched(timestamp) {
-    if (!timestamp) return;
-    lastFetchedTime = new Date(timestamp);
-    updateTimeText();
-  }
-
-  function updateTimeText() {
-    if (!lastFetchedTime) return;
-    const diffMs = new Date() - lastFetchedTime;
-    const diffMins = Math.floor(diffMs / (1000 * 60));
-    
-    if (diffMins < 1) {
-      lastUpdatedText.textContent = 'Updated just now';
-    } else {
-      lastUpdatedText.textContent = `Updated ${diffMins}m ago`;
-    }
-  }
-
-  // Keep the relative last updated text correct
-  setInterval(updateTimeText, 60 * 1000);
-
-  // Switch tabs (Mobile only)
-  function switchTab(tabId) {
-    activeTab = tabId;
-    
-    // Update buttons
-    tabButtons.forEach(btn => {
-      if (btn.getAttribute('data-tab') === tabId) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
-    });
-
-    // Update columns
-    Object.keys(feedColumns).forEach(colKey => {
-      if (colKey === tabId) {
-        feedColumns[colKey].classList.add('active');
-      } else {
-        feedColumns[colKey].classList.remove('active');
-      }
-    });
-  }
-
-  // Trigger initial column display for mobile
-  switchTab(activeTab);
-
-  // Helper to prevent HTML injections
-  function escapeHTML(str) {
+  function escapeHtml(str) {
     if (!str) return '';
-    return str
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  // Highlight equity metrics for equity research enthusiasts
-  function highlightEquityMetrics(text) {
-    if (!text) return '';
-    let escaped = escapeHTML(text);
-    
-    // Bold stock symbols/tickers
-    escaped = escaped.replace(/\b(RELIANCE|TCS|HDFCBANK|ICICIBANK|INFY|SBIN|ITC|BHARTIARTL|L&amp;T|TATASTEEL|NIFTY|SENSEX|Adani|Tata|Infosys|Reliance)\b/g, '<strong>$1</strong>');
-    
-    // Bold financial metrics
-    escaped = escaped.replace(/\b(EBITDA|PAT|P\/E|EPS|CAGR|ROIC|ROE|Revenue|Net Profit|Operating Margin|Gross Margin|Free Cash Flow|FCF|Capex|Valuation|Debt-to-Equity|Target Price|Brokerage|Guidance|Buy|Sell|Neutral|Outperform)\b/gi, '<strong>$1</strong>');
-    
-    // Bold currency/number figures like Rs 500 cr, 15.5%
-    escaped = escaped.replace(/(\b(Rs|USD|\$|€|£)\s*\d+([.,]\d+)?\s*(crore|cr|lakh|million|m|billion|b|trillion|t)?\b)/gi, '<strong>$1</strong>');
-    escaped = escaped.replace(/(\b\d+([.,]\d+)?\s*%\b)/g, '<strong>$1</strong>');
-    
-    return escaped;
-  }
-
-  // Inshorts Mode Controller Functions
-  function toggleInshortsMode() {
-    isInshortsMode = !isInshortsMode;
-    document.body.classList.toggle('inshorts-active', isInshortsMode);
-    
-    if (btnViewMode) {
-      btnViewMode.textContent = isInshortsMode ? 'Exit Inshorts' : 'Inshorts Mode';
-    }
-    
-    if (isInshortsMode) {
-      buildInshortsPool();
-      inshortsIndex = 0;
-      renderActiveInshortsCard();
-    } else {
-      processAndRenderFeeds();
-    }
-  }
-
-  function buildInshortsPool() {
-    if (!rawNewsData) {
-      inshortsList = [];
-      return;
-    }
-    
-    let combined = [
-      ...(rawNewsData.india || []),
-      ...(rawNewsData.world || []),
-      ...(rawNewsData.logistics || [])
-    ];
-    
-    const seen = new Set();
-    combined = combined.filter(item => {
-      if (seen.has(item.link)) return false;
-      seen.add(item.link);
-      return true;
-    });
-    
-    if (activeSearchQuery) {
-      const q = activeSearchQuery.toLowerCase();
-      combined = combined.filter(item => 
-        (item.title && item.title.toLowerCase().includes(q)) ||
-        (item.summary && item.summary.toLowerCase().includes(q)) ||
-        (item.source && item.source.toLowerCase().includes(q))
-      );
-    }
-    
-    if (activeFilters['high-priority']) {
-      combined = combined.filter(item => item.priority > 35);
-    }
-    if (activeFilters['earnings']) {
-      combined = combined.filter(item => item.isEarnings);
-    }
-    
-    combined.sort((a, b) => (b.priority || 0) - (a.priority || 0));
-    inshortsList = combined;
-  }
-
-  function renderActiveInshortsCard() {
-    if (!inshortsCardSlot || !inshortsCounter) return;
-    
-    if (inshortsList.length === 0) {
-      inshortsCardSlot.innerHTML = `
-        <div class="news-card">
-          <div class="card-meta">
-            <span class="source-tag">Alert</span>
-          </div>
-          <a class="card-title" href="#">No Articles Match Filters</a>
-          <p class="card-summary">Try clearing your search query or toggling off the "High Priority Only" / "Earnings Only" filters to load news cards.</p>
-        </div>
-      `;
-      inshortsCounter.textContent = '0 of 0';
-      return;
-    }
-    
-    const item = inshortsList[inshortsIndex];
-    const isRead = readArticles.has(item.link);
-    const isHighPriority = item.priority > 35;
-    const priorityBadge = isHighPriority ? `<span class="priority-pill">High Priority</span>` : '';
-    const earningsBadge = item.isEarnings ? `<span class="earnings-badge">Earnings</span>` : '';
-    
-    let trendBadge = '';
-    if (item.trendLabel) {
-      const trendTypeClass = item.trendType ? ` trend-${item.trendType}` : '';
-      trendBadge = `<span class="trend-badge${trendTypeClass}">${escapeHTML(item.trendLabel)}</span>`;
-    }
-    
-    inshortsCardSlot.innerHTML = `
-      <article class="news-card${isRead ? ' read' : ''}">
-        <div class="card-meta">
-          <div class="card-source-time">
-            <span class="source-tag">${escapeHTML(item.source)}</span>
-            <span>•</span>
-            <span>${escapeHTML(item.timeAgo)}</span>
-          </div>
-          <div class="card-badges">
-            ${trendBadge}
-            ${earningsBadge}
-            ${priorityBadge}
-          </div>
-        </div>
-        <a href="${escapeHTML(item.link)}" target="_blank" rel="noopener noreferrer" class="card-title">
-          ${highlightEquityMetrics(item.title)}
-        </a>
-        <p class="card-summary">${highlightEquityMetrics(item.summary)}</p>
-        <a href="${escapeHTML(item.link)}" target="_blank" rel="noopener noreferrer" class="card-link">
-          Read Full Source
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-          </svg>
-        </a>
-      </article>
-    `;
-    
-    const card = inshortsCardSlot.querySelector('.news-card');
-    card.querySelectorAll('a').forEach(link => {
-      link.addEventListener('click', () => {
-        markAsRead(item.link, card);
-      });
-    });
-    
-    inshortsCounter.textContent = `${inshortsIndex + 1} of ${inshortsList.length}`;
-  }
-
-  function navigateInshortsPrev() {
-    if (inshortsIndex > 0) {
-      inshortsIndex--;
-      renderActiveInshortsCard();
-    }
-  }
-
-  function navigateInshortsNext() {
-    if (inshortsIndex < inshortsList.length - 1) {
-      inshortsIndex++;
-      renderActiveInshortsCard();
-    }
-  }
-
-  // Render error message in all containers
-  function renderError(message) {
-    const errorHTML = `
-      <div class="empty-state" style="color: var(--accent-color); border-color: var(--accent-color);">
-        ${escapeHTML(message)}
-      </div>
-    `;
-    containerIndia.innerHTML = errorHTML;
-    containerWorld.innerHTML = errorHTML;
-    containerLogistics.innerHTML = errorHTML;
+  function formatTimeAgo(date) {
+    const seconds = Math.floor((new Date() - date) / 1000);
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    if (hours > 0) return `${hours}h ago`;
+    if (minutes > 0) return `${minutes}m ago`;
+    return 'Just now';
   }
 });
