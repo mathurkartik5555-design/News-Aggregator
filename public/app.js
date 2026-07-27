@@ -164,6 +164,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Density Toggle Listener
+  let activeDensity = 'comfortable';
+  const densityPills = document.querySelectorAll('#density-pills .pill');
+  densityPills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      densityPills.forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      activeDensity = pill.getAttribute('data-density');
+      if (cardsContainer) {
+        cardsContainer.classList.toggle('compact-mode', activeDensity === 'compact');
+      }
+      renderCurrentFeed();
+    });
+  });
+
   // Search input
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
@@ -394,6 +409,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const sentimentClass = sentiment.code || 'neutral';
     const sentimentIcon = sentimentClass === 'bullish' ? '🟢' : (sentimentClass === 'bearish' ? '🔴' : '⚪');
 
+    // Limit to max 2 badges per card to prevent clutter
+    const badgeElements = [];
+    if (isMatched) {
+      badgeElements.push(`<span class="watchlist-badge">★ Watchlist</span>`);
+    }
+    badgeElements.push(`<span class="sentiment-badge ${sentimentClass}">${sentimentIcon} ${sentiment.label}</span>`);
+    if (badgeElements.length < 2 && article.isEarnings) {
+      badgeElements.push(`<span class="earnings-badge">EARNINGS</span>`);
+    }
+    if (badgeElements.length < 2 && article.priority >= 35) {
+      badgeElements.push(`<span class="priority-pill">HIGH PRIORITY</span>`);
+    }
+
     // Sector tags
     const sectorHtml = (article.sectors || []).map(sec => `<span class="sector-chip">#${escapeHtml(sec)}</span>`).join('');
 
@@ -402,13 +430,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="card-source-time">
           ${sourceHtml}
           <span>•</span>
-          <span>${article.timeAgo || 'Recent'}</span>
+          <span class="time-tag">${article.timeAgo || 'Recent'}</span>
         </div>
         <div class="card-badges">
-          ${isMatched ? `<span class="watchlist-badge">★ Watchlist</span>` : ''}
-          <span class="sentiment-badge ${sentimentClass}">${sentimentIcon} ${sentiment.label}</span>
-          ${article.isEarnings ? `<span class="earnings-badge">EARNINGS</span>` : ''}
-          ${article.priority >= 35 ? `<span class="priority-pill">HIGH PRIORITY</span>` : ''}
+          ${badgeElements.join('')}
         </div>
       </div>
 
@@ -623,17 +648,17 @@ document.addEventListener('DOMContentLoaded', () => {
     renderInshortsCard();
   }
 
-  // EQUITY RESEARCH HIGHLIGHTER
+  // SELECTIVE FINANCIAL HIGHLIGHTER (clean & non-cluttered)
   function boldFinancialTerms(text) {
     if (!text) return '';
 
+    // Only bold primary financial currency figures & percentage changes (e.g. $85 billion, +12.5%, 17.4%)
     const patterns = [
-      /\b(\d+(\.\d+)?\s*(percent|%|cr|crore|lakh|million|billion|trillion|bps))\b/gi,
+      /\b(\d+(\.\d+)?\s*(percent|%|bps))\b/gi,
+      /\b(USD\s*\d+(\.\d+)?(\s*(billion|million|trillion|B|M))?)\b/gi,
       /\b(Rs\.?\s*\d+(\.\d+)?(\s*(cr|crore|lakh|billion|million))?)\b/gi,
-      /\b(\$\d+(\.\d+)?(\s*(billion|million|trillion))?)\b/gi,
-      /\b(EBITDA|PAT|P\/E|EPS|CAGR|RoCE|RoE|NPA|GNPA|NNPA|NIM|YoY|QoQ|FY\d{2})\b/g,
-      /\b(Nifty|Sensex|RBI|Fed|FOMC|CPI|WPI|GDP|FII|DII)\b/g,
-      /\b(TCS|Infosys|Wipro|HDFC|ICICI|Reliance|SBI|Tata Motors|Maruti|Mahindra|Bharti Airtel|L&T|Adani)\b/g
+      /\b(\$\d+(\.\d+)?(\s*(billion|million|trillion|B|M))?)\b/gi,
+      /\b(EBITDA|PAT|P\/E|EPS|CAGR)\b/g
     ];
 
     let processed = text;

@@ -21,24 +21,24 @@ const parser = new Parser();
 const FEEDS = {
   india: [
     { name: 'Livemint', url: 'https://www.livemint.com/rss/news' },
-    { name: 'Livemint Companies', url: 'https://www.livemint.com/rss/companies' },
-    { name: 'Business Standard Markets', url: 'https://www.business-standard.com/rss/finance-103.rss' },
-    { name: 'Business Standard Economy', url: 'https://www.business-standard.com/rss/economy-policy-102.rss' },
-    { name: 'Moneycontrol Latest', url: 'https://www.moneycontrol.com/rss/latestnews.xml' },
-    { name: 'Moneycontrol Stocks', url: 'https://www.moneycontrol.com/rss/buzzingstocks.xml' },
-    { name: 'Hindu BusinessLine', url: 'https://www.thehindubusinessline.com/news/feeder/default.rss' },
-    { name: 'ET Economy', url: 'https://economictimes.indiatimes.com/news/economy/rssfeeds/1373380680.cms' },
-    { name: 'ET Markets', url: 'https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms' }
+    { name: 'Livemint', url: 'https://www.livemint.com/rss/companies' },
+    { name: 'Business Standard', url: 'https://www.business-standard.com/rss/finance-103.rss' },
+    { name: 'Business Standard', url: 'https://www.business-standard.com/rss/economy-policy-102.rss' },
+    { name: 'Moneycontrol', url: 'https://www.moneycontrol.com/rss/latestnews.xml' },
+    { name: 'Moneycontrol', url: 'https://www.moneycontrol.com/rss/buzzingstocks.xml' },
+    { name: 'BusinessLine', url: 'https://www.thehindubusinessline.com/news/feeder/default.rss' },
+    { name: 'Economic Times', url: 'https://economictimes.indiatimes.com/news/economy/rssfeeds/1373380680.cms' },
+    { name: 'Economic Times', url: 'https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms' }
   ],
   world: [
-    { name: 'CNBC Finance', url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664' },
-    { name: 'CNBC Economy', url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258' },
+    { name: 'CNBC', url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664' },
+    { name: 'CNBC', url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258' },
     { name: 'Financial Times', url: 'https://www.ft.com/world?format=rss' },
-    { name: 'WSJ World', url: 'https://feeds.a.dj.com/rss/RSSWorldNews.xml' },
-    { name: 'Yahoo Finance News', url: 'https://finance.yahoo.com/news/rssindex' }
+    { name: 'WSJ', url: 'https://feeds.a.dj.com/rss/RSSWorldNews.xml' },
+    { name: 'Yahoo Finance', url: 'https://finance.yahoo.com/news/rssindex' }
   ],
   logistics: [
-    { name: 'ET SupplyChain', url: 'https://supplychain.economictimes.indiatimes.com/rss/logistics-and-transport' },
+    { name: 'Economic Times', url: 'https://supplychain.economictimes.indiatimes.com/rss/logistics-and-transport' },
     { name: 'Inbound Logistics', url: 'https://www.inboundlogistics.com/feed/' },
     { name: 'ITLN', url: 'https://www.itln.in/feed' }
   ]
@@ -89,18 +89,29 @@ function formatEarningsReport(text) {
   return relevantSentences.join(' ');
 }
 
-// Truncate summary text cleanly
+// Truncate summary text cleanly to max 45-50 words (2 concise sentences)
 function truncateTo100Words(text, isEarnings = false) {
   let cleaned = cleanText(text);
   if (isEarnings) {
     cleaned = formatEarningsReport(cleaned);
   }
 
-  const words = cleaned.split(' ');
-  if (words.length <= 95) {
-    return cleaned;
+  const sentences = cleaned.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 10);
+  let summary = '';
+  
+  if (sentences.length >= 2) {
+    summary = `${sentences[0]} ${sentences[1]}`;
+  } else if (sentences.length === 1) {
+    summary = sentences[0];
+  } else {
+    summary = cleaned;
   }
-  return words.slice(0, 95).join(' ') + '...';
+
+  const words = summary.split(' ');
+  if (words.length <= 48) {
+    return summary;
+  }
+  return words.slice(0, 48).join(' ') + '...';
 }
 
 // Sector & Industry Classifier
